@@ -1,0 +1,50 @@
+# Robot Parameters for Ogre Teleop System
+# Configuration for motor control, camera, and web interface
+
+# Motor Control Parameters
+motor_control_node:
+  ros__parameters:
+    # PCA9685 I2C Configuration
+    i2c_address: 0x40        # PCA9685 address on I2C Bus 7
+    pwm_frequency: 1000      # PWM frequency in Hz
+
+    # Velocity Limits
+    max_linear_speed: 1.0    # Maximum linear velocity (m/s)
+    max_angular_speed: 1.0   # Maximum angular velocity (rad/s)
+
+    # Safety Watchdog
+    watchdog_timeout: 1.0    # Stop motors if no command for N seconds
+
+    # Motor Channel Mapping (RPWM, LPWM)
+    # Note: M1 and M2 have swapped channels due to wiring
+    # M1 = Front-right, M2 = Rear-right, M3 = Rear-left, M4 = Front-left
+    motor_channels:
+      M1_FR: [1, 0]  # Motor 1 (Front-right): RPWM=CH1, LPWM=CH0 (swapped)
+      M2_RR: [3, 2]  # Motor 2 (Rear-right):  RPWM=CH3, LPWM=CH2 (swapped)
+      M3_RL: [4, 5]  # Motor 3 (Rear-left):   RPWM=CH4, LPWM=CH5 (normal)
+      M4_FL: [6, 7]  # Motor 4 (Front-left):  RPWM=CH6, LPWM=CH7 (normal)
+
+# Camera Parameters
+camera_node:
+  ros__parameters:
+    # Camera Resolution and Framerate
+    width: 1920              # Image width (pixels)
+    height: 1080             # Image height (pixels)
+    framerate: 30            # Frames per second
+    sensor_id: 0             # Camera sensor ID (0 = CAM0)
+
+    # Image Compression
+    jpeg_quality: 80         # JPEG compression quality (0-100)
+    publish_rate: 30.0       # Publishing rate (Hz)
+
+# Web Teleop Interface Parameters
+web_teleop_node:
+  ros__parameters:
+    # Server Configuration
+    host: "0.0.0.0"          # Listen on all interfaces
+    port: 8080               # Web server port
+
+    # Control Parameters
+    base_speed: 0.5          # Default speed multiplier (50%)
+    max_linear_speed: 1.0    # Maximum linear velocity (m/s)
+    max_angular_speed: 1.0   # Maximum angular velocity (rad/s)

@@ -1,0 +1,19 @@
+# Python dependencies for Ogre Teleop package
+# Install with: pip3 install -r requirements.txt
+
+# Flask and WebSocket support
+Flask>=3.0.0
+flask-socketio>=5.3.0
+python-socketio>=5.9.0
+
+# Hardware control (from project-ogre)
+adafruit-blinka>=8.0.0
+adafruit-circuitpython-pca9685>=3.4.0
+Jetson.GPIO
+
+# NumPy compatibility with system OpenCV
+# CRITICAL: System OpenCV compiled with NumPy 1.x, must use NumPy < 2.0
+numpy<2.0
+
+# Note: OpenCV is provided by JetPack system installation
+# DO NOT install opencv-python via pip on Jetson

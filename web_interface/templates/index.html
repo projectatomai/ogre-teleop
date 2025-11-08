@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ogre Teleop - Mecanum Drive Control</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 Project Ogre - Mecanum Drive Teleop</h1>
+            <div class="status-bar">
+                <span class="status-indicator" id="connection-status">
+                    <span class="dot offline"></span>
+                    <span id="status-text">Connecting...</span>
+                </span>
+            </div>
+        </header>
+
+        <main>
+            <!-- Camera Feed -->
+            <div class="camera-container">
+                <img id="camera-feed" src="/video_feed" alt="Camera Feed">
+                <div class="camera-overlay">
+                    <div class="velocity-display" id="velocity-display">
+                        <div>Vx: <span id="vx-value">0.00</span></div>
+                        <div>Vy: <span id="vy-value">0.00</span></div>
+                        <div>Vθ: <span id="vtheta-value">0.00</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Control Panel -->
+            <div class="control-panel">
+                <div class="controls-section">
+                    <h2>Keyboard Controls</h2>
+
+                    <div class="key-layout">
+                        <div class="key-row">
+                            <div class="key-group">
+                                <div class="key">Q</div>
+                                <div class="key-label">Strafe Left</div>
+                            </div>
+                            <div class="key-group">
+                                <div class="key">W / ↑</div>
+                                <div class="key-label">Forward</div>
+                            </div>
+                            <div class="key-group">
+                                <div class="key">E</div>
+                                <div class="key-label">Strafe Right</div>
+                            </div>
+                        </div>
+
+                        <div class="key-row">
+                            <div class="key-group">
+                                <div class="key">A / ←</div>
+                                <div class="key-label">Rotate Left</div>
+                            </div>
+                            <div class="key-group">
+                                <div class="key">S / ↓</div>
+                                <div class="key-label">Backward</div>
+                            </div>
+                            <div class="key-group">
+                                <div class="key">D / →</div>
+                                <div class="key-label">Rotate Right</div>
+                            </div>
+                        </div>
+
+                        <div class="key-row">
+                            <div class="key-group full-width">
+                                <div class="key emergency">SPACE</div>
+                                <div class="key-label">Emergency Stop</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="speed-control">
+                        <label for="speed-slider">Speed: <span id="speed-value">50</span>%</label>
+                        <input type="range" id="speed-slider" min="20" max="100" value="50" step="10">
+                        <div class="speed-marks">
+                            <span>20%</span>
+                            <span>40%</span>
+                            <span>60%</span>
+                            <span>80%</span>
+                            <span>100%</span>
+                        </div>
+                    </div>
+
+                    <button id="emergency-stop-btn" class="emergency-stop-button">
+                        🛑 EMERGENCY STOP
+                    </button>
+                </div>
+
+                <div class="info-section">
+                    <h3>ℹ️ Tips</h3>
+                    <ul>
+                        <li>Press and hold keys to move</li>
+                        <li>Combine keys for diagonal movement (e.g., W + Q)</li>
+                        <li>Mecanum wheels allow strafing without rotating</li>
+                        <li>Use SPACE or button for emergency stop</li>
+                        <li>Adjust speed with slider or number keys 1-5</li>
+                    </ul>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>Project Ogre | Jetson Orin Nano | ROS2 Mecanum Drive</p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='keyboard_control.js') }}"></script>
+</body>
+</html>
