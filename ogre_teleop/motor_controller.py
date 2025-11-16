@@ -119,10 +119,11 @@ class MotorController:
         #   M4 (FL, /) --- M1 (FR, \)
         #   M3 (RL, \) --- M2 (RR, /)
 
-        fl_speed = vx + vy + vtheta  # M4
-        fr_speed = vx - vy - vtheta  # M1
-        rl_speed = vx - vy + vtheta  # M3
-        rr_speed = vx + vy - vtheta  # M2
+        # Mecanum kinematics (X-configuration) - Y inverted for correct strafe direction
+        fl_speed = vx - vy - vtheta  # M4 (FL)
+        fr_speed = vx + vy + vtheta  # M1 (FR)
+        rl_speed = vx + vy - vtheta  # M3 (RL)
+        rr_speed = vx - vy + vtheta  # M2 (RR)
 
         # Normalize speeds to keep all values within [-1, 1]
         speeds = [fl_speed, fr_speed, rl_speed, rr_speed]
