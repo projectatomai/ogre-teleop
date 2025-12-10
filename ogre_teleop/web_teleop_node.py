@@ -150,96 +150,108 @@ class WebTeleopNode(Node):
 # Global ROS2 node instance (accessed by Flask routes)
 ros_node = None
 
-
-# Flask application
-app = Flask(__name__,
-            template_folder=None,  # Will be set in main()
-            static_folder=None)    # Will be set in main()
-app.config['SECRET_KEY'] = 'ogre-teleop-secret'
-socketio = SocketIO(app, cors_allowed_origins='*')
+# Flask application (will be initialized in create_app())
+app = None
+socketio = None
 
 
-@app.route('/')
-def index():
-    """Serve main control interface."""
-    return render_template('index.html')
+def create_app(package_share_dir):
+    """Create and configure Flask app with proper paths."""
+    global app, socketio
+
+    template_folder = os.path.join(package_share_dir, 'web_interface', 'templates')
+    static_folder = os.path.join(package_share_dir, 'web_interface', 'static')
+
+    app = Flask(__name__,
+                template_folder=template_folder,
+                static_folder=static_folder)
+    app.config['SECRET_KEY'] = 'ogre-teleop-secret'
+    socketio = SocketIO(app, cors_allowed_origins='*')
+
+    # Register routes
+    register_routes(app, socketio)
+
+    return app, socketio
 
 
-@app.route('/video_feed')
-def video_feed():
-    """MJPEG video stream from ROS2 camera topic."""
-    def generate():
-        while True:
-            if ros_node is None:
-                continue
+def register_routes(app, socketio):
+    """Register Flask routes and SocketIO handlers."""
 
-            image_data = ros_node.get_latest_image()
-            if image_data is None:
-                continue
+    @app.route('/')
+    def index():
+        """Serve main control interface."""
+        return render_template('index.html')
 
-            # Yield JPEG frame in multipart format
-            yield (b'--frame\r\n'
-                   b'Content-Type: image/jpeg\r\n\r\n' + image_data + b'\r\n')
+    @app.route('/video_feed')
+    def video_feed():
+        """MJPEG video stream from ROS2 camera topic."""
+        def generate():
+            while True:
+                if ros_node is None:
+                    continue
 
-    return Response(generate(),
-                    mimetype='multipart/x-mixed-replace; boundary=frame')
+                image_data = ros_node.get_latest_image()
+                if image_data is None:
+                    continue
 
+                # Yield JPEG frame in multipart format
+                yield (b'--frame\r\n'
+                       b'Content-Type: image/jpeg\r\n\r\n' + image_data + b'\r\n')
 
-@socketio.on('connect')
-def handle_connect():
-    """Handle client connection."""
-    if ros_node:
-        ros_node.get_logger().info('Web client connected')
-    emit('connection_status', {'status': 'connected'})
+        return Response(generate(),
+                        mimetype='multipart/x-mixed-replace; boundary=frame')
 
+    @socketio.on('connect')
+    def handle_connect():
+        """Handle client connection."""
+        if ros_node:
+            ros_node.get_logger().info('Web client connected')
+        emit('connection_status', {'status': 'connected'})
 
-@socketio.on('disconnect')
-def handle_disconnect():
-    """Handle client disconnection - stop robot for safety."""
-    if ros_node:
-        ros_node.get_logger().info('Web client disconnected')
-        ros_node.stop_robot()
+    @socketio.on('disconnect')
+    def handle_disconnect():
+        """Handle client disconnection - stop robot for safety."""
+        if ros_node:
+            ros_node.get_logger().info('Web client disconnected')
+            ros_node.stop_robot()
 
+    @socketio.on('keydown')
+    def handle_keydown(data):
+        """Handle key press event."""
+        if ros_node is None:
+            return
 
-@socketio.on('keydown')
-def handle_keydown(data):
-    """Handle key press event."""
-    if ros_node is None:
-        return
+        key = data.get('key', '').lower()
 
-    key = data.get('key', '').lower()
-
-    with ros_node.keys_lock:
-        ros_node.active_keys.add(key)
-        speed_multiplier = data.get('speed', 0.5)
-        ros_node.current_speed_multiplier = speed_multiplier
-        ros_node.update_velocity_from_keys(ros_node.active_keys, speed_multiplier)
-
-
-@socketio.on('keyup')
-def handle_keyup(data):
-    """Handle key release event."""
-    if ros_node is None:
-        return
-
-    key = data.get('key', '').lower()
-
-    with ros_node.keys_lock:
-        ros_node.active_keys.discard(key)
-        ros_node.update_velocity_from_keys(
-            ros_node.active_keys,
-            ros_node.current_speed_multiplier
-        )
-
-
-@socketio.on('emergency_stop')
-def handle_emergency_stop():
-    """Handle emergency stop button."""
-    if ros_node:
-        ros_node.get_logger().warn('Emergency stop triggered!')
         with ros_node.keys_lock:
-            ros_node.active_keys.clear()
-        ros_node.stop_robot()
+            ros_node.active_keys.add(key)
+            speed_multiplier = data.get('speed', 0.5)
+            ros_node.current_speed_multiplier = speed_multiplier
+            ros_node.update_velocity_from_keys(ros_node.active_keys, speed_multiplier)
+
+    @socketio.on('keyup')
+    def handle_keyup(data):
+        """Handle key release event."""
+        if ros_node is None:
+            return
+
+        key = data.get('key', '').lower()
+
+        with ros_node.keys_lock:
+            ros_node.active_keys.discard(key)
+            ros_node.update_velocity_from_keys(
+                ros_node.active_keys,
+                ros_node.current_speed_multiplier
+            )
+
+    @socketio.on('emergency_stop')
+    def handle_emergency_stop():
+        """Handle emergency stop button."""
+        if ros_node:
+            ros_node.get_logger().warn('Emergency stop triggered!')
+            with ros_node.keys_lock:
+                ros_node.active_keys.clear()
+            ros_node.stop_robot()
 
 
 def spin_ros_node():
@@ -250,7 +262,7 @@ def spin_ros_node():
 
 def main(args=None):
     """Main entry point."""
-    global ros_node
+    global ros_node, app, socketio
 
     # Initialize ROS2
     rclpy.init(args=args)
@@ -259,10 +271,9 @@ def main(args=None):
         # Create ROS2 node
         ros_node = WebTeleopNode()
 
-        # Set Flask template and static folders
+        # Create Flask app with proper paths
         package_share = get_package_share_directory('ogre_teleop')
-        app.template_folder = os.path.join(package_share, 'web_interface', 'templates')
-        app.static_folder = os.path.join(package_share, 'web_interface', 'static')
+        app, socketio = create_app(package_share)
 
         ros_node.get_logger().info(f'Template folder: {app.template_folder}')
         ros_node.get_logger().info(f'Static folder: {app.static_folder}')

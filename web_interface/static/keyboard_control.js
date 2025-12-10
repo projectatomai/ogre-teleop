@@ -11,6 +11,10 @@ const socket = io();
 const activeKeys = new Set();
 let currentSpeed = 0.5; // Default 50%
 
+// Command sending interval (ms) - must be faster than watchdog timeout
+const COMMAND_INTERVAL = 100; // Send commands every 100ms (10 Hz)
+let commandTimer = null;
+
 // UI elements
 const connectionStatus = document.getElementById('connection-status');
 const statusText = document.getElementById('status-text');
@@ -103,6 +107,51 @@ function calculateVelocity() {
 }
 
 /**
+ * Send velocity command based on current active keys
+ */
+function sendVelocityCommand() {
+    const vel = calculateVelocity();
+
+    // Send keydown event to server (reuse existing handler)
+    socket.emit('keydown', {
+        key: Array.from(activeKeys)[0] || 'w', // Send any active key
+        speed: currentSpeed
+    });
+
+    // Update velocity display
+    updateVelocityDisplay(vel.vx, vel.vy, vel.vtheta);
+}
+
+/**
+ * Start periodic command sending
+ */
+function startCommandTimer() {
+    // Don't start if already running
+    if (commandTimer !== null) {
+        return;
+    }
+
+    // Send commands periodically while keys are active
+    commandTimer = setInterval(() => {
+        if (activeKeys.size > 0) {
+            sendVelocityCommand();
+        } else {
+            stopCommandTimer();
+        }
+    }, COMMAND_INTERVAL);
+}
+
+/**
+ * Stop periodic command sending
+ */
+function stopCommandTimer() {
+    if (commandTimer !== null) {
+        clearInterval(commandTimer);
+        commandTimer = null;
+    }
+}
+
+/**
  * Handle keydown event
  */
 function handleKeyDown(event) {
@@ -140,7 +189,10 @@ function handleKeyDown(event) {
     // Add to active keys
     activeKeys.add(key);
 
-    // Send keydown event to server
+    // Start periodic command timer if not already running
+    startCommandTimer();
+
+    // Send initial keydown event to server
     socket.emit('keydown', {
         key: key,
         speed: currentSpeed
@@ -165,6 +217,11 @@ function handleKeyUp(event) {
     // Remove from active keys
     activeKeys.delete(key);
 
+    // Stop timer if no keys are active
+    if (activeKeys.size === 0) {
+        stopCommandTimer();
+    }
+
     // Send keyup event to server
     socket.emit('keyup', {
         key: key,
@@ -182,6 +239,7 @@ function handleKeyUp(event) {
 function handleEmergencyStop() {
     console.log('Emergency stop triggered!');
     activeKeys.clear();
+    stopCommandTimer();
     socket.emit('emergency_stop');
     updateVelocityDisplay(0, 0, 0);
 }
@@ -243,6 +301,7 @@ socket.on('disconnect', () => {
     console.log('Disconnected from server');
     updateConnectionStatus(false);
     activeKeys.clear();
+    stopCommandTimer();
     updateVelocityDisplay(0, 0, 0);
 });
 
