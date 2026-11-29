@@ -39,7 +39,7 @@ ROS2 package providing real-time keyboard-based control via web interface for a 
 ```bash
 # 1. Clone repository
 cd ~/ros2_ws/src
-git clone git@github.com:protomota/ogre_teleop.git
+git clone git@github.com:projectatomai/ogre-teleop.git
 
 # 2. Install dependencies
 cd ogre_teleop
